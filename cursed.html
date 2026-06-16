@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Minecraft Mobile - CURSED MODE (CHASE UPDATE)</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; user-select: none; background-color: #110000; }
+        canvas { display: block; }
+        
+        /* UI Kontrol Mobile */
+        #controls {
+            position: fixed;
+            bottom: 30px;
+            left: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 55px);
+            grid-template-rows: repeat(3, 55px);
+            gap: 5px;
+            z-index: 10;
+        }
+        .btn {
+            background: rgba(139, 0, 0, 0.3);
+            border: 2px solid #8b0000;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 22px;
+            color: #ffcccc;
+        }
+        .btn:active { background: rgba(255, 0, 0, 0.6); color: #fff; }
+        #btn-up { grid-column: 2; grid-row: 1; }
+        #btn-left { grid-column: 1; grid-row: 2; }
+        #btn-right { grid-column: 3; grid-row: 2; }
+        #btn-down { grid-column: 2; grid-row: 3; }
+
+        /* Tombol Aksi Kanan */
+        #action-buttons {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 10;
+        }
+        .action-btn {
+            width: 75px;
+            height: 75px;
+            background: rgba(40, 0, 0, 0.7);
+            color: #ffcccc;
+            border: 2px solid #8b0000;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 70px;
+            box-shadow: 0px 4px 6px rgba(0,0,0,0.5);
+        }
+        #btn-jump:active { background: rgba(255, 0, 0, 0.5); }
+        
+        /* Crosshair Cursed */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: red;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.8;
+        }
+
+        /* WARNING TEXT AT START */
+        #warning-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: black;
+            color: red;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            text-align: center;
+            font-weight: bold;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #warning-screen h1 { font-size: 28px; margin-bottom: 10px; letter-spacing: 2px; }
+        #warning-screen p { font-size: 16px; color: #aaa; margin-bottom: 30px; }
+        #start-btn {
+            padding: 15px 30px;
+            background: #8b0000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* JUMPSCARE OVERLAY */
+        #jumpscare-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            background-image: url('entity.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: none;
+            z-index: 999;
+            animation: shake 0.1s infinite, flash 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(0px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(2px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        @keyframes flash {
+            0%, 100% { filter: invert(0); }
+            50% { filter: invert(0.3) sepia(1) saturate(5) hue-rotate(-50deg); }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <audio id="bg-music" src="horror_ambient.mp3" loop></audio>
+    <audio id="jumpscare-sound" src="jumpscare.mp3"></audio>
+
+    <div id="warning-screen">
+        <h1>CURSED MODE</h1>
+        <p>IF YOU SCARED, DON'T PLAY THIS MODE!</p>
+        <button id="start-btn" onclick="startCursedGame()">MASUK JIKA BERANI</button>
+    </div>
+
+    <div id="jumpscare-overlay"></div>
+
+    <div id="crosshair"></div>
+
+    <div id="controls">
+        <div class="btn" id="btn-up">▲</div>
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-right">▶</div>
+        <div class="btn" id="btn-down">▼</div>
+    </div>
+
+    <div id="action-buttons">
+        <div class="action-btn" id="btn-jump">LOMPAT</div>
+    </div>
+
+    <script>
+        let gameActive = false;
+        let isJumpscared = false;
+
+        function startCursedGame() {
+            document.getElementById('warning-screen').style.display = 'none';
+            const bgMusic = document.getElementById('bg-music');
+            bgMusic.volume = 0.5;
+            bgMusic.play().catch(e => console.log("Audio diblock browser"));
+            gameActive = true;
+        }
+
+        // ==========================================
+        // 1. ENGINE & DARK FOG SETUP
+        // ==========================================
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a0000); 
+        scene.fog = new THREE.FogExp2(0x1a0000, 0.09); // Kabut sedikit ditebalkan biar jumpscare lebih ngagetin
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.03);
+        scene.add(ambientLight);
+
+        // SENTER (Flashlight)
+        const flashlight = new THREE.SpotLight(0xffcccc, 1.8, 16, Math.PI / 4, 0.5, 1);
+        camera.add(flashlight);
+        flashlight.position.set(0, 0, 0);
+        const lightTarget = new THREE.Object3D();
+        lightTarget.position.set(0, 0, -1);
+        camera.add(lightTarget);
+        flashlight.target = lightTarget;
+        
+        scene.add(camera); 
+
+        // ==========================================
+        // 2. WORLD BLOCKS GENERATION
+        // ==========================================
+        const geometry = new THREE.BoxGeometry(1, 1, 1);
+        const materials = {
+            grass: new THREE.MeshLambertMaterial({ color: 0x223015 }), 
+            dirt: new THREE.MeshLambertMaterial({ color: 0x3b2414 }),
+            bedrock: new THREE.MeshLambertMaterial({ color: 0x0a0a0a })
+        };
+
+        const worldData = {}; 
+
+        function setBlockData(x, y, z, type) {
+            const key = `${x},${y},${z}`;
+            if (type !== 'air') {
+                const mesh = new THREE.Mesh(geometry, materials[type]);
+                mesh.position.set(x, y, z);
+                scene.add(mesh);
+                worldData[key] = { type, mesh };
+            }
+        }
+
+        function getBlockData(x, y, z) {
+            const key = `${Math.round(x)},${Math.round(y)},${Math.round(z)}`;
+            return worldData[key] || null;
+        }
+
+        const mapSize = 20; 
+        for (let x = -mapSize; x <= mapSize; x++) {
+            for (let z = -mapSize; z <= mapSize; z++) {
+                setBlockData(x, 1, z, 'grass');   
+                setBlockData(x, 0, z, 'dirt');    
+                setBlockData(x, -1, z, 'bedrock');
+            }
+        }
+
+        // ==========================================
+        // 3. CURSED ENTITY (AI CHASE UPDATE)
+        // ==========================================
+        const entityList = [];
+        const textureLoader = new THREE.TextureLoader();
+        const entityTexture = textureLoader.load('entity.png');
+
+        const entityMaterial = new THREE.MeshBasicMaterial({ 
+            map: entityTexture, 
+            transparent: true,
+            side: THREE.DoubleSide
+        });
+        
+        const entityGeometry = new THREE.PlaneGeometry(1.5, 2.5); 
+        const entitySpeed = 0.23; // Kecepatan hantu mengejar (Player = 0.05)
+
+        function spawnEntity(x, z) {
+            const entityMesh = new THREE.Mesh(entityGeometry, entityMaterial);
+            entityMesh.position.set(x, 2.25, z); 
+            scene.add(entityMesh);
+            entityList.push(entityMesh);
+        }
+
+        // Tetap spawn di 4 ujung map pas awal mulai
+        spawnEntity(mapSize - 2, mapSize - 2);
+        spawnEntity(-(mapSize - 2), mapSize - 2);
+        spawnEntity(mapSize - 2, -(mapSize - 2));
+        spawnEntity(-(mapSize - 2), -(mapSize - 2));
+
+        // ==========================================
+        // 4. PLAYER & PHYSICS PARAMETERS
+        // ==========================================
+        let cameraYOffset = 1.6; 
+        camera.position.set(0, 1 + cameraYOffset, 0); 
+
+        let move = { forward: false, backward: false, left: false, right: false };
+        const speed = 0.05;        
+        let velocityY = 0;          
+        const gravity = 0.009;       
+        const jumpStrength = 0.15;  
+
+        const setupControl = (id, direction) => {
+            const btn = document.getElementById(id);
+            if(btn) {
+                btn.addEventListener('touchstart', (e) => { e.preventDefault(); move[direction] = true; });
+                btn.addEventListener('touchend', (e) => { e.preventDefault(); move[direction] = false; });
+            }
+        };
+        setupControl('btn-up', 'forward');
+        setupControl('btn-down', 'backward');
+        setupControl('btn-left', 'left');
+        setupControl('btn-right', 'right');
+
+        document.getElementById('btn-jump').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (isGrounded() && !isJumpscared && gameActive) {
+                velocityY = -jumpStrength; 
+            }
+        });
+
+        // ==========================================
+        // 5. TOUCH LOOK SYSTEM
+        // ==========================================
+        let touchStart = { x: 0, y: 0 };
+        let lon = -90, lat = 0; 
+
+        window.addEventListener('touchstart', (e) => {
+            if(e.target.tagName !== 'DIV' && e.target.tagName !== 'BUTTON') { 
+                touchStart.x = e.touches[0].clientX;
+                touchStart.y = e.touches[0].clientY;
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if(e.target.tagName !== 'DIV' && gameActive && !isJumpscared) {
+                const deltaX = e.touches[0].clientX - touchStart.x;
+                const deltaY = e.touches[0].clientY - touchStart.y;
+                
+                lon += deltaX * 0.22; 
+                lat -= deltaY * 0.22; 
+                lat = Math.max(-85, Math.min(85, lat)); 
+
+                touchStart.x = e.touches[0].clientX;
+                touchStart.y = e.touches[0].clientY;
+            }
+        }, { passive: false });
+
+        // ==========================================
+        // 6. COLLISION & PHYSICS ENGINE
+        // ==========================================
+        function hasCollision(pX, pY, pZ) {
+            const pMinX = pX - 0.28; const pMaxX = pX + 0.28; 
+            const pMinZ = pZ - 0.28; const pMaxZ = pZ + 0.28;
+            const pMinY = pY;        const pMaxY = pY + 1.75; 
+
+            const startX = Math.floor(pMinX); const endX = Math.ceil(pMaxX);
+            const startZ = Math.floor(pMinZ); const endZ = Math.ceil(pMaxZ);
+            const startY = Math.floor(pMinY); const endY = Math.ceil(pMaxY);
+
+            for (let x = startX; x <= endX; x++) {
+                for (let z = startZ; z <= endZ; z++) {
+                    for (let y = startY; y <= endY; y++) {
+                        if (getBlockData(x, y, z)) {
+                            const bMinX = x - 0.5; const bMaxX = x + 0.5;
+                            const bMinY = y - 0.5; const bMaxY = y + 0.5;
+                            const bMinZ = z - 0.5; const bMaxZ = z + 0.5;
+
+                            if (pMinX < bMaxX && pMaxX > bMinX &&
+                                pMinY < bMaxY && pMaxY > bMinY &&
+                                pMinZ < bMaxZ && pMaxZ > bMinZ) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function isGrounded() {
+            return hasCollision(camera.position.x, camera.position.y - cameraYOffset - 0.1, camera.position.z);
+        }
+
+        function updateCameraRotation() {
+            const phi = THREE.MathUtils.degToRad(90 - lat);
+            const theta = THREE.MathUtils.degToRad(lon);
+            const target = new THREE.Vector3();
+            target.x = camera.position.x + Math.sin(phi) * Math.cos(theta);
+            target.y = camera.position.y + Math.cos(phi);
+            target.z = camera.position.z + Math.sin(phi) * Math.sin(theta);
+            camera.lookAt(target);
+        }
+
+        function movePlayer() {
+            if (!gameActive || isJumpscared) return;
+
+            const forwardDir = new THREE.Vector3();
+            camera.getWorldDirection(forwardDir);
+            forwardDir.y = 0; 
+            forwardDir.normalize();
+
+            const rightDir = new THREE.Vector3();
+            rightDir.crossVectors(camera.up, forwardDir).normalize();
+
+            const oldX = camera.position.x;
+            const oldZ = camera.position.z;
+            let pY = camera.position.y - cameraYOffset;
+
+            let moveVec = new THREE.Vector3();
+            if (move.forward)  moveVec.addScaledVector(forwardDir, speed);
+            if (move.backward) moveVec.addScaledVector(forwardDir, -speed);
+            if (move.left)     moveVec.addScaledVector(rightDir, speed);
+            if (move.right)    moveVec.addScaledVector(rightDir, -speed);
+
+            camera.position.x += moveVec.x;
+            if (hasCollision(camera.position.x, pY + 0.1, camera.position.z)) camera.position.x = oldX; 
+
+            camera.position.z += moveVec.z;
+            if (hasCollision(camera.position.x, pY + 0.1, camera.position.z)) camera.position.z = oldZ;
+        }
+
+        // ==========================================
+        // 7. AI MOVEMENT & JUMPSCARE LOGIC (UPDATED!)
+        // ==========================================
+        function updateEntitiesAI() {
+            if (isJumpscared || !gameActive) return;
+
+            entityList.forEach(entity => {
+                // 1. Efek Slenderman (Selalu hadap ke player)
+                entity.lookAt(camera.position.x, entity.position.y, camera.position.z);
+
+                // 2. Logika AI Mengejar (Hitung vektor arah ke koordinat Player)
+                const moveDirection = new THREE.Vector3();
+                moveDirection.subVectors(camera.position, entity.position);
+                moveDirection.y = 0; // Kunci sumbu Y agar hantu tidak terbang melayang ke atas kepala
+                moveDirection.normalize();
+
+                // Hantu melangkah maju mendekati player berdasarkan kecepatan AI
+                entity.position.addScaledVector(moveDirection, entitySpeed);
+
+                // 3. Deteksi Jarak Jumpscare (Jika terlalu dekat)
+                const dx = camera.position.x - entity.position.x;
+                const dz = camera.position.z - entity.position.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+
+                if (distance < 0.5) { 
+                    triggerJumpscare();
+                }
+            });
+        }
+
+        function triggerJumpscare() {
+            isJumpscared = true;
+            
+            document.getElementById('bg-music').pause();
+
+            const jumpSound = document.getElementById('jumpscare-sound');
+            jumpSound.volume = 1.; 
+            jumpSound.play();
+
+            document.getElementById('jumpscare-overlay').style.display = 'block';
+
+            // Auto reload game setelah 3.5 detik ke layar peringatan utama
+            setTimeout(() => {
+                location.reload();
+            }, 3500);
+        }
+
+        // ==========================================
+        // 8. GAME LOOP ANIMATION
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            movePlayer();
+            updateCameraRotation();
+            updateEntitiesAI(); // Jalankan fungsi AI mengejar setiap frame
+
+            if (gameActive && !isJumpscared) {
+                velocityY += gravity;
+                camera.position.y -= velocityY;
+                let pY = camera.position.y - cameraYOffset;
+
+                if (hasCollision(camera.position.x, pY, camera.position.z)) {
+                    if (velocityY > 0) { 
+                        camera.position.y = Math.floor(pY + 0.5) + 0.5 + cameraYOffset;
+                        velocityY = 0;
+                    } else if (velocityY < 0) { 
+                        camera.position.y += velocityY; 
+                        velocityY = 0;
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>

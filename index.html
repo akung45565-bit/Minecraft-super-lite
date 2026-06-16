@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Minecraft Mobile - Main Menu</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-53Z7krXD6xeZrIYZ5MnvDXTzaBa6udmUCNgkjq_6w6u4QWnc0uwbMZo&s') no-repeat center center/cover;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        /* Judul Game */
+        h1 {
+            color: #fff;
+            font-size: 38px;
+            text-shadow: 3px 3px 0px #222;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        h1 span {
+            color: #5fffa3;
+            text-shadow: 3px 3px 0px #11552c;
+        }
+
+        /* Container Tombol */
+        .menu-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 80%;
+            max-width: 320px;
+        }
+
+        /* Base Style Tombol */
+        .menu-btn {
+            padding: 18px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.4);
+            transition: transform 0.1s, filter 0.2s;
+            text-transform: uppercase;
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Tombol Mode Normal */
+        .normal-mode {
+            background: #4a7227;
+            color: white;
+            border: 3px solid #5c8e32;
+            text-shadow: 1px 1px 2px #000;
+        }
+        .normal-mode:active {
+            background: #3b5b1f;
+        }
+
+        /* Tombol Mode 666 (Cursed) */
+        .cursed-mode {
+            background: #8b0000;
+            color: #ffcccc;
+            border: 3px solid #b30000;
+            text-shadow: 1px 1px 3px #000;
+            position: relative;
+            animation: subtle-shake 0.3s infinite alternate;
+        }
+        .cursed-mode:active {
+            background: #550000;
+            color: #ff0000;
+        }
+
+        /* Teks Peringatan Kecil di bawah tombol 666 */
+        .warning-text {
+            font-size: 11px;
+            color: #ff4d4d;
+            font-style: italic;
+            margin-top: -15px;
+            text-align: center;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+            letter-spacing: 0.5px;
+        }
+
+        /* Efek Getar Halus Buat Tombol Terkutuk */
+        @keyframes subtle-shake {
+            0% { transform: translate(1px, 0px); }
+            100% { transform: translate(-1px, 1px); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>MINECRAFT<br><span>MOBILE EDITION</span></h1>
+
+    <div class="menu-container">
+        <a href="game.html" class="menu-btn normal-mode">Mulai Bermain</a>
+        
+        <a href="cursed.html" class="menu-btn cursed-mode">😈 666 Mode 😈</a>
+        <div class="warning-text">(if you scared don't play this mode)</div>
+    </div>
+
+</body>
+</html>
